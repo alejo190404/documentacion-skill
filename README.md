@@ -35,35 +35,13 @@ npx skills add alejo190404/documentacion-skill
 
 El CLI [`skills`](https://github.com/vercel-labs/skills) detecta los agentes instalados (Claude Code, GitHub Copilot, Codex, Cursor, entre otros) y copia el skill en la carpeta que corresponde a cada uno.
 
-### Manual
+### Alternativa (instalación con el agente)
 
-Clona el repositorio y copia `skills/documentacion` en la carpeta de skills de tu herramienta:
-
-| Herramienta | Global (usuario) | Por proyecto |
-|---|---|---|
-| Claude Code | `~/.claude/skills/documentacion` | `.claude/skills/documentacion` |
-| GitHub Copilot (VS Code) | `~/.copilot/skills/documentacion` | `.github/skills/documentacion` |
-| Otras (Codex, etc.) | `~/.agents/skills/documentacion` | `.agents/skills/documentacion` |
-
-macOS / Linux:
+Abre una nueva conversación con tu agente y dale el siguiente prompt para su instalación:
 
 ```
-git clone https://github.com/alejo190404/documentacion-skill.git
-mkdir -p ~/.claude/skills
-cp -R documentacion-skill/skills/documentacion ~/.claude/skills/
-python3.12 -m pip install -r ~/.claude/skills/documentacion/requirements.txt
+Necesito que instales un skill de forma global en mi usuario. El skill se encuentra en el repositorio público https://github.com/alejo190404/documentacion-skill/tree/main/skills/documentacion. Ejecuta los comandos necesarios para que pueda ser usado desde VSCode en cualquiera de mis proyectos.
 ```
-
-Windows (PowerShell):
-
-```
-git clone https://github.com/alejo190404/documentacion-skill.git
-New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
-Copy-Item -Recurse documentacion-skill\skills\documentacion "$env:USERPROFILE\.claude\skills\"
-py -3.12 -m pip install -r "$env:USERPROFILE\.claude\skills\documentacion\requirements.txt"
-```
-
-Cambia `.claude` por la carpeta de tu herramienta (consulta la tabla anterior).
 
 ## Uso del script
 
