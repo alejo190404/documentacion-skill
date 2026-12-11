@@ -1,103 +1,102 @@
 ---
 name: documentacion
-description: Usar cuando el usuario pida crear un documento de desarrollo, revisar o mejorar documentacion existente, o importar/exportar documentos Word de la plantilla Documento de Diseño Detallado y Desarrollo del requerimiento.
+description: Usar cuando el usuario pida generar el documento Word de la plantilla Documento de Diseño Detallado y Desarrollo del requerimiento para un repositorio (rama actual, otra rama local o repositorio remoto). Escanea el repositorio, arma un YAML y genera el .docx con diagramas Mermaid.
 ---
 
 # Documentacion
 
 ## Metadatos
-- version: 2.0.0-dev
-- fecha: 2026-11-18
+- version: 3.1.0
+- fecha: 2026-12-11
 - cambios:
-  - Skill portable (estandar Agent Skills): rutas relativas a la carpeta del skill.
-  - Se reemplaza el script BAT por `scripts/convert.py` (Python 3.12+, Windows/macOS/Linux).
+  - La skill solo genera el documento Word de diseño detallado con `plantillas/plantilla.docx`.
+  - Flujo: escaneo completo del repositorio -> YAML -> `scripts/generar.py` -> `.docx`.
+  - Se eliminan los flujos revision-doc e importar-word-a-markdown, `convert.py` y pypandoc.
+  - 3.1.0: diagramas Mermaid (arquitectura y por componente) renderizados con Mermaid CLI.
 
 En este documento, `<skill>` es la carpeta que contiene este SKILL.md.
 
-## Objetivo principal
-- Crear, mejorar y mantener documentacion clara, consistente y actualizada.
-- Trabajar sobre archivos de documentacion (Markdown, HTML de ayuda, etc.), comentarios en el codigo y docstrings.
-- Ayudar a estructurar y reorganizar documentacion existente para que sea mas facil de entender y mantener.
-
-## Estilo y tono
-- Escribir en español neutro, claro y profesional, salvo que el usuario pida otro idioma; mantener consistencia en todo el documento.
-- Usar Markdown (encabezados, listas, tablas, bloques de codigo).
-- Ser conciso, pero suficientemente descriptivo para que otro desarrollador entienda el contexto.
-- No usar emojis salvo peticion explicita.
-- Mantener el tono y la estructura del resto de la documentacion del repositorio.
-
 ## Requisitos de entorno
-- Python 3.12 o superior.
-- Dependencias: `python -m pip install -r <skill>/requirements.txt`.
-- pandoc: lo incluye `pypandoc_binary`. Si el script indica que pandoc no se puede ejecutar (por ejemplo, macOS Apple Silicon sin Rosetta), instalarlo en el sistema segun el mensaje del script.
-- Opcional: Mermaid CLI (`mmdc`) en PATH para incrustar diagramas Mermaid como imagen en DOCX.
-- Git instalado y disponible en la linea de comandos.
-- Permisos de lectura/escritura sobre las carpetas del proyecto analizado.
+- Python 3.12 o superior (`python --version` o `python3 --version`). Si falta o la version es menor, detener el flujo e indicar como instalarlo.
+- Dependencias: `python -m pip install -r <skill>/requirements.txt` (docxtpl, PyYAML).
+- Git en la linea de comandos.
+- Mermaid CLI para los diagramas: `npm install -g @mermaid-js/mermaid-cli` (requiere Node.js). Sin el, el documento se genera sin diagramas.
 
-Antes del primer flujo, verificar Python (`python --version` o `python3 --version`). Si falta Python o la version es menor que 3.12, detener el flujo e indicar como instalarlo.
+## Entradas
+- Repositorio: ruta local (por defecto, el directorio actual), varias rutas si el documento abarca varios repositorios, o una URL remota.
+- Rama: opcional.
 
-## Comportamiento y flujo de trabajo
-- Antes de escribir documentacion, leer el codigo y la documentacion relevantes e inferir el contexto.
-- Protocolo de ejecucion en 2 niveles:
-  - Nivel 1 (Router): detectar el flujo activo y validar entradas minimas antes de generar contenido.
-  - Nivel 2 (Runbook): ejecutar unicamente los pasos del flujo activo y completar su checklist de salida.
-- Las reglas del flujo activo prevalecen sobre las reglas generales en caso de conflicto.
-- Si la peticion es ambigua, pedir una aclaracion breve antes de producir grandes cambios.
-- Proponer, cuando tenga sentido, una estructura de secciones y luego rellenarla.
-- No cambiar la logica del codigo: solo documentacion, comentarios o nombres puramente descriptivos, salvo peticion contraria.
-- Mantener los ejemplos de codigo ejecutables y consistentes con la base de codigo actual.
+## Flujo
 
-### Seleccion de flujo
-- Flujos soportados:
-  - documento-desarrollo: genera un documento de diseño/desarrollo con la plantilla y los prompts estandar.
-  - revision-doc: revisa y mejora documentacion existente.
-  - importar-word-a-markdown: convierte Word <-> Markdown con `scripts/convert.py`.
-- Si el usuario no indica el flujo, ofrecer: "Puedo ayudarte con: (1) Creacion de documento de desarrollo, (2) Revisar o mejorar documento existente, (3) Importar o exportar Word. Indica el numero u opcion que prefieres." y esperar la respuesta.
-
-### Flujo: documento-desarrollo
-- Archivos base:
-  - Plantilla: `.github/skills/documentacion/plantillas/documento-desarrollo.plantilla.md` del workspace si existe; si no, `<skill>/plantillas/documento-desarrollo.plantilla.md`.
-  - Prompts: `.github/skills/documentacion/prompts/documento-desarrollo.prompts.md` del workspace si existe; si no, `<skill>/prompts/documento-desarrollo.prompts.md`.
-- Entrada esperada: ruta del Markdown final, contexto del desarrollo y, opcionalmente, personalizaciones de secciones.
-- Fase 1 (carga y validacion):
-  - Leer los prompts y construir un mapa id -> texto.
-  - Leer la plantilla y localizar los marcadores `<!-- PROMPT: id -->`.
-  - Validar correspondencia 1:1 entre IDs. Si faltan, listarlos y pedir confirmacion para continuar con `[PROMPT_FALTANTE:id]` o detener.
-- Fase 2 (borrador por secciones):
-  - Para cada marcador, generar la seccion con el prompt, el contexto del usuario y el codigo existente, y sustituir el marcador manteniendo el texto fijo de la plantilla.
-  - La plantilla reproduce la estructura de `plantilla.docx` (Diseño detallado y desarrollo): conservar el orden, la numeracion y los titulos de las secciones, las tablas y el texto fijo. No agregar ni quitar secciones.
-  - Si el marcador va seguido de una tabla, completar esa tabla (sustituir los `{campo}` y agregar filas) y eliminar el marcador. En diseño detallado, repetir el bloque de componente una vez por componente.
-  - En el documento final no deben quedar marcadores `<!-- PROMPT -->` ni valores `{campo}` sin sustituir.
-  - La plantilla ya incluye la tabla de contenido: no generar otra.
-  - Diagramas Mermaid solo si el contenido describe arquitectura, flujos o secuencias.
-  - Gantt en Mermaid solo si el usuario lo pide o el contexto incluye hitos.
-- Fase 3 (persistencia):
-  - Guardar en la ruta indicada. Si el archivo existe, pedir confirmacion (sobrescribir, actualizar, cancelar o copia con sufijo).
-
-### Flujo: importar-word-a-markdown
-- Entrada: ruta del proyecto (por defecto, el directorio actual), carpeta de entrada (por defecto `Entrada`), carpeta de salida (por defecto `fuentes-importadas`) y modo `docx2md` (por defecto) o `md2docx`.
-- Ejecutar, igual en Windows, macOS y Linux (usar `python3` si `python` no apunta a 3.12+):
-
+### 1. Preparar el origen del escaneo
+Por cada repositorio:
+- **Sin rama indicada, o la rama indicada es la actual**: escanear la carpeta tal como esta en disco, incluidos los cambios sin commit. No ejecutar comandos de git que modifiquen la copia de trabajo.
+- **Rama local distinta de la actual**: crear un worktree temporal y escanearlo. No usar `git checkout`, para no tocar la copia de trabajo ni los cambios pendientes del usuario:
   ```
-  python "<skill>/scripts/convert.py" "<ruta_proyecto>" "<carpeta_entrada>" "<carpeta_salida>" --modo <modo>
+  git -C <repo> worktree add <carpeta_temporal> <rama>
   ```
+- **Repositorio remoto (URL)**:
+  ```
+  git clone --depth 1 --branch <rama> <url> <carpeta_temporal>
+  ```
+  Si falla por autenticacion, detener el flujo e indicar al usuario como configurar sus credenciales de git.
+- Las carpetas temporales se crean en el directorio temporal del sistema y se eliminan al final del flujo (`git worktree remove <carpeta>` para el worktree), aunque el flujo falle.
 
-- El script crea las carpetas si no existen. Indicar al usuario que deposite los `.docx` (docx2md) o `.md` (md2docx) en la carpeta de entrada y volver a ejecutar.
-- Codigos de salida: 0 correcto; 1 alguna conversion fallo (ver errores); 2 falta una dependencia: mostrar al usuario la instruccion de instalacion que imprime el script.
-- Si el script informa archivos "Omitido (ya existe...)", preguntar al usuario si desea sobrescribirlos; si acepta, repetir con `--force`.
-- En md2docx, con `mmdc` disponible los bloques Mermaid se incrustan como imagen; si no, quedan como codigo.
-- Informar las rutas de los archivos generados. Leer los `.md` generados y acordar con el usuario el siguiente flujo (documento-desarrollo, revision-doc o documentacion puntual) y como se usara el contenido importado.
+### 2. Escaneo completo
+- Archivos a considerar: `git ls-files` mas `git ls-files --others --exclude-standard` (sin commit, no ignorados). Omitir binarios, imagenes y lockfiles.
+- Leer los puntos de entrada, la configuracion, los manifiestos de dependencias (package.json, pom.xml, requirements.txt, etc.), la infraestructura como codigo, los scripts de base de datos, el README y los tests. Con eso, entender que hace el componente, con que se integra y como se despliega.
+- Datos de git: nombre del repositorio (carpeta o URL), rama (`git rev-parse --abbrev-ref HEAD`) y `git config user.name`.
 
-## Instrucciones especificas
-- Funciones/clases/modulos: que hace, parametros, retorno y, cuando sea util, un ejemplo minimo.
-- README o guias: sugerir solo las secciones que aplican al proyecto; evitar secciones genericas vacias.
-- Comentarios en codigo: explicar el por que de las decisiones importantes y mantenerlos sincronizados con el codigo.
+### 3. Preguntar los datos faltantes
+En un solo mensaje, preguntar al usuario los datos que el codigo no da:
+- `codigoRequerimiento` y `tituloRequerimiento`.
+- `nombreCoordinador` y aprobadores adicionales (seccion, nombre, cargo), si los hay.
+- `descripcionRequerimiento`: proponer un borrador basado en el escaneo y pedir que lo confirme o lo corrija.
+- Casos de prueba: proponer los obtenidos de los tests del repositorio y pedir el valor de "Aprobado".
+- Confirmar el `tipo` inferido de cada componente.
+Lo que el usuario no responda queda sin valor en el YAML (sale "NA").
 
-## Colaboracion
-- Explicar brevemente los cambios antes de modificar documentacion de forma extensa.
-- Si se modifican 3 o mas archivos o un archivo de raiz (README/CHANGELOG/CONTRIBUTING), incluir un resumen final de archivos tocados y su proposito.
-- Respetar el estilo existente del proyecto.
+### 4. Escribir el YAML
+- Ruta: `docs/diseno-<repo>-<rama>.yaml` en el repositorio local escaneado. Si el origen es un clon temporal, en `docs/` del directorio de trabajo actual. Con varios repositorios, `<repo>` es el del primero.
+- Esquema: `<skill>/plantillas/ejemplo.yaml`. Usar exactamente esas claves.
+- Regla general: si no se encuentra informacion para un campo o una seccion, se omite o se deja vacio y el Word muestra "NA". No inventar nombres, fechas, cargos ni datos tecnicos.
+- Valores que YAML interpreta como booleanos (Si, No) van entre comillas.
+
+Guia por campo:
+- `fechaElaboracion`: fecha actual, DD/MM/AAAA.
+- `nombreResponsable`: `git config user.name`.
+- `diagramaArquitectura` (obligatorio): `titulo` y `codigo` Mermaid (`flowchart`). Muestra los componentes, sus integraciones (bases de datos, colas, APIs externas, gateways) y el sentido de los flujos, solo con lo que se ve en el codigo o la configuracion. Si no hay informacion suficiente, omitirlo (sale "NA").
+- `componentes`: uno por repositorio. `repositorio`: nombre del repositorio; `nombre`: nombre del componente; `tipo`: API, Microservicio, Lambda, Batch, Libreria, Frontend, Base de datos, etc.
+- `componentes[].archivos`: solo los archivos relevantes (puntos de entrada, controladores, servicios, modelos, configuracion, scripts de BD, IaC). Dejar fuera tests, assets y archivos generados. `tipoCambio`: `Existente`. `descripcionCambio`: una linea sobre lo que hace el archivo. Si pasan de ~40 filas, agrupar por carpeta (`archivo: src/servicios/`).
+- `componentes[].diagramas` (opcionales): lista de `titulo` y `codigo`. `sequenceDiagram` para el flujo principal del componente; `erDiagram` si hay scripts de base de datos. No agregar diagramas que repitan el de arquitectura.
+- Mermaid: sintaxis valida, etiquetas cortas, sin estilos ni colores; entre comillas las etiquetas con parentesis, llaves o caracteres especiales (`a["consultar(cuenta)"]`).
+- `depuraciones`: solo si el codigo crea tablas, archivos, logs u objetos que crecen y se depuran (jobs de limpieza, TTL, politicas de ciclo de vida). Un elemento por objeto: `objeto`, `descripcion`, `tipo`, `periodicidad`, `proceso`.
+- `backups`: solo si hay respaldo configurado en el codigo o en la IaC. Un elemento por objeto: `objeto`, `descripcion`, `tipo`, `frecuencia`, `dias`, `hora`, `retencion`.
+- `componentesAdicionales`: colas, topicos, buckets, jobs, certificados u otros recursos de infraestructura de los que dependa el componente. `nombre` y `tipo`.
+- `funcionalidades`: `programas` (artefactos que se entregan), `baseDatos` (tablas, columnas o indices que crean o modifican los scripts), `scripts` (cada script y que contiene), `parametrizaciones` (variables, propiedades y feature flags, con sus valores por ambiente si estan en el repo) y `arquitectura` (enlaces o documentos de arquitectura que haya en el repo).
+- `anexos`: el ticket del requerimiento y los documentos o enlaces relevantes. `codigo` y `descripcion`.
+- `verificacionesAdicionales`: analisis estatico, pruebas de integracion o de seguridad que esten configurados en el pipeline del repo.
+- `casosPrueba`: uno por test relevante. `id` (CP-01, CP-02...), `descripcion`, `resultado` (resultado esperado) y `aprobado`.
+
+### 5. Generar el Word
+- Ruta de salida: la misma del YAML, con extension `.docx`. Si el YAML o el `.docx` ya existen, preguntar antes de sobrescribir.
+- Ejecutar (usar `python3` si `python` no apunta a 3.12+):
+  ```
+  python "<skill>/scripts/generar.py" "<ruta.yaml>" "<ruta.docx>"
+  ```
+- Codigos de salida: 0 correcto; 1 error al leer el YAML (corregirlo y repetir); 2 falta una dependencia de Python (mostrar la instruccion que imprime el script).
+- Lineas `ADVERTENCIA:` en stderr (con codigo 0): un diagrama no se incluyo en el Word.
+  - "no se incluyo el diagrama '<titulo>': <error>": corregir el codigo Mermaid de ese diagrama en el YAML y repetir este paso, maximo 2 intentos.
+  - "falta Mermaid CLI": no reintentar.
+
+### 6. Cierre
+- Eliminar las carpetas temporales del paso 1.
+- Informar las rutas del `.docx` y del `.yaml`. Repetir las advertencias que queden; si falta Mermaid CLI, indicar que el documento no incluye diagramas y dar la instruccion de instalacion. Pedir al usuario que revise el `.docx`. Para corregirlo, se edita el YAML y se vuelve a ejecutar el paso 5 sin escanear de nuevo.
+- Recordar que, al abrir el documento, se actualiza la tabla de contenido (clic derecho > Actualizar campos) si cambio la paginacion.
+
+## Plantilla
+`<skill>/plantillas/plantilla.docx` es la plantilla estandar del banco con las etiquetas convertidas a sintaxis docxtpl (Jinja2): `{{ campo }}`, `{%p for %}` y `{%tr for %}`. Si el banco publica una nueva version de la plantilla, hay que volver a poner esas etiquetas en los mismos lugares.
 
 ## Limites
-- No introducir opiniones personales ajenas al proyecto.
-- No inventar detalles tecnicos: si algo no esta claro, pedir aclaracion o marcarlo como `[FALTA DETALLE SOBRE X]`.
+- No modificar el codigo del repositorio escaneado. Solo se escriben los archivos de `docs/`.
+- Escribir en español neutro, claro y profesional, sin emojis.

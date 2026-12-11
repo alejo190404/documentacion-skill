@@ -1,6 +1,8 @@
 # documentacion-skill
 
-Skill `documentacion` para agentes de IA. Sirve para crear y revisar documentacion de proyectos y para convertir documentos entre Word y Markdown con Python, en Windows, macOS y Linux.
+Skill `documentacion` para agentes de IA. Genera el documento Word de diseño detallado y desarrollo con la plantilla estandar del banco, a partir de un escaneo completo de un repositorio (rama actual, otra rama local o repositorio remoto). Funciona en Windows, macOS y Linux.
+
+Flujo: el agente escanea el repositorio, pregunta los datos que el codigo no da, escribe `docs/diseno-<repo>-<rama>.yaml` y ejecuta `scripts/generar.py`, que produce `docs/diseno-<repo>-<rama>.docx`.
 
 Sigue el estandar [Agent Skills](https://agentskills.io): toda la carpeta `skills/documentacion/` es el skill. Para instalarlo en cualquier herramienta, se copia esa carpeta.
 
@@ -8,25 +10,20 @@ Sigue el estandar [Agent Skills](https://agentskills.io): toda la carpeta `skill
 skills/documentacion/
   SKILL.md                 instrucciones del agente
   requirements.txt         dependencias de Python
-  scripts/convert.py       conversion Word <-> Markdown (reemplaza convertir_todos_docx.bat)
-  plantillas/              plantilla del documento de desarrollo
-  prompts/                 prompts por seccion de la plantilla
+  scripts/generar.py       YAML -> Word
+  plantillas/plantilla.docx  plantilla del banco con etiquetas docxtpl
+  plantillas/ejemplo.yaml  esquema de datos de la plantilla
 tests/                     pruebas del repositorio (no forman parte del skill)
 ```
 
 ## Requisitos
 
-| Dependencia | Obligatoria | Instalacion |
-|---|---|---|
-| Python 3.12+ | Si | Windows: `winget install Python.Python.3.12` · macOS: `brew install python@3.12` · Linux: `sudo apt install python3.12 python3.12-venv` |
-| pypandoc_binary (incluye pandoc) | Si | `python -m pip install -r skills/documentacion/requirements.txt` |
-| pandoc en el sistema | Solo si el incluido no funciona | Windows: `winget install JohnMacFarlane.Pandoc` · macOS: `brew install pandoc` · Linux: `sudo apt install pandoc` |
-| Git | Si | https://git-scm.com/downloads |
-| Mermaid CLI (`mmdc`) | No | `npm install -g @mermaid-js/mermaid-cli` (requiere Node.js) |
-
-> En macOS con Apple Silicon, `pypandoc_binary` 1.17 trae un pandoc x86_64 que solo arranca si Rosetta esta instalado. Hay dos soluciones: `brew install pandoc` o `softwareupdate --install-rosetta`. Cuando pandoc no se puede ejecutar, el script lo detecta e imprime la instruccion de instalacion.
-
-Sin `mmdc`, la conversion funciona igual, pero los diagramas Mermaid quedan como bloques de codigo en el DOCX.
+| Dependencia | Instalacion |
+|---|---|
+| Python 3.12+ | Windows: `winget install Python.Python.3.12` · macOS: `brew install python@3.12` · Linux: `sudo apt install python3.12 python3.12-venv` |
+| docxtpl y PyYAML | `python -m pip install -r skills/documentacion/requirements.txt` |
+| Git | https://git-scm.com/downloads |
+| Mermaid CLI (`mmdc`), para los diagramas | `npm install -g @mermaid-js/mermaid-cli` (requiere Node.js). Sin el, el Word se genera sin diagramas y el script lo advierte. |
 
 ## Instalacion
 
@@ -73,23 +70,17 @@ Cambia `.claude` por la carpeta de tu herramienta (consulta la tabla anterior).
 El agente ejecuta el script, pero tambien se puede usar directamente:
 
 ```
-python skills/documentacion/scripts/convert.py <ruta_proyecto> [carpeta_entrada] [carpeta_salida] [--modo docx2md|md2docx] [--force]
+python skills/documentacion/scripts/generar.py <datos.yaml> <salida.docx>
 ```
 
-- Valores por defecto: `.` como proyecto, `Entrada` como carpeta de entrada, `fuentes-importadas` como carpeta de salida y `docx2md` como modo.
-- El script crea las carpetas si no existen. Los archivos de salida que ya existen no se sobrescriben, salvo con `--force`.
-- Codigos de salida: `0` si todo salio bien, `1` si fallo alguna conversion y `2` si falta una dependencia.
-
-Ejemplo:
-
-```
-python skills/documentacion/scripts/convert.py "C:\proyectos\mi app" Entrada fuentes-importadas --modo docx2md
-```
+- El esquema del YAML esta en `skills/documentacion/plantillas/ejemplo.yaml`. Todo campo ausente, vacio o nulo sale como "NA".
+- Los diagramas (`diagramaArquitectura` y `componentes[].diagramas`) van como codigo Mermaid en el YAML y se insertan como imagen. Si falta `mmdc` o un diagrama tiene errores, se omite y el script imprime `ADVERTENCIA:` en stderr.
+- Codigos de salida: `0` si todo salio bien, `1` si el YAML no se pudo leer y `2` si falta una dependencia.
 
 ## Desarrollo
 
 ```
 python3.12 -m venv .venv
 .venv/bin/pip install -r skills/documentacion/requirements.txt   # Windows: .venv\Scripts\pip
-.venv/bin/python tests/test_convert.py
+.venv/bin/python tests/test_generar.py
 ```

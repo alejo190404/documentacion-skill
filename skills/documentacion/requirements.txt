@@ -1,1 +1,2 @@
-pypandoc_binary>=1.13
+docxtpl>=0.16
+PyYAML>=6.0

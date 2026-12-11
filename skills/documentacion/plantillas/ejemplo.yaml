@@ -1,0 +1,79 @@
+# Esquema de datos de plantilla.docx. Todo campo omitido, vacio o nulo sale como "NA".
+# Los textos con varias lineas (bloque "|") conservan los saltos de linea en el Word.
+
+codigoRequerimiento: REQ-1234
+tituloRequerimiento: Servicio de consulta de saldos
+fechaElaboracion: 11/12/2026          # DD/MM/AAAA
+nombreResponsable: Ana Perez
+nombreCoordinador: Carlos Gomez
+
+aprobadoresAdicionales:               # filas extra de aprobaciones; vacio = sin filas
+  - seccion: Arquitectura
+    nombre: Laura Diaz
+    cargo: Arquitecta de soluciones
+
+descripcionRequerimiento: |
+  Expone una API REST para consultar el saldo de las cuentas de ahorro.
+  La consume la app movil a traves del API Gateway.
+
+diagramaArquitectura:                 # obligatorio; sin informacion se omite y sale NA
+  titulo: Arquitectura de la solucion
+  codigo: |
+    flowchart LR
+      app[App movil] --> gw[API Gateway] --> api[saldos-api]
+      api --> core[(Core bancario)]
+      api --> sqs[[Cola saldos-eventos]]
+
+componentes:                          # uno por repositorio
+  - repositorio: saldos-api
+    nombre: saldos-api
+    tipo: API
+    archivos:
+      - archivo: src/app.py
+        tipoCambio: Existente
+        descripcionCambio: Punto de entrada; registra las rutas y el manejo de errores.
+      - archivo: src/servicios/
+        tipoCambio: Existente
+        descripcionCambio: Logica de consulta de saldos contra el core.
+    diagramas:                        # opcionales: secuencia del flujo principal, ER si hay scripts de BD
+      - titulo: Consulta de saldo
+        codigo: |
+          sequenceDiagram
+            App->>saldos-api: GET /saldos/{cuenta}
+            saldos-api->>Core: consultarSaldo(cuenta)
+            Core-->>saldos-api: saldo
+            saldos-api-->>App: 200 {saldo}
+
+depuraciones:                         # una tabla por objeto
+  - objeto: Tabla LOG_CONSULTAS
+    descripcion: Bitacora de consultas
+    tipo: Automatica por job
+    periodicidad: Mensual
+    proceso: Borra registros con mas de 90 dias.
+
+backups: []                           # vacio = tabla con NA
+
+componentesAdicionales:
+  - nombre: Cola SQS saldos-eventos
+    tipo: Cola
+
+funcionalidades:
+  programas: |
+    saldos-api (contenedor Docker)
+  baseDatos:
+  scripts:
+  parametrizaciones: |
+    SALDOS_TIMEOUT_MS: 3000 (todos los ambientes)
+  arquitectura:
+
+anexos:
+  - codigo: REQ-1234
+    descripcion: Historia de usuario
+
+verificacionesAdicionales: Analisis estatico con SonarQube sin hallazgos criticos.
+
+casosPrueba:
+  - id: CP-01
+    descripcion: Consulta de saldo de una cuenta existente
+    resultado: Retorna 200 con el saldo
+    aprobado: "Si"                    # entre comillas: sin ellas YAML convierte No en false
