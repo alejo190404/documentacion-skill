@@ -21,6 +21,7 @@ En este documento, `<skill>` es la carpeta que contiene este SKILL.md.
 - Dependencias: `python -m pip install -r <skill>/requirements.txt` (docxtpl, PyYAML).
 - Git en la linea de comandos.
 - Mermaid CLI para los diagramas: `npm install -g @mermaid-js/mermaid-cli` (requiere Node.js). Sin el, el documento se genera sin diagramas.
+- Navegador Chromium para Mermaid CLI. En Windows se usa Chrome o Edge si estan instalados; si no hay ninguno: `npx puppeteer browsers install chrome-headless-shell`.
 
 ## Entradas
 - Repositorio: ruta local (por defecto, el directorio actual), varias rutas si el documento abarca varios repositorios, o una URL remota.
@@ -87,11 +88,11 @@ Guia por campo:
 - Codigos de salida: 0 correcto; 1 error al leer el YAML (corregirlo y repetir); 2 falta una dependencia de Python (mostrar la instruccion que imprime el script).
 - Lineas `ADVERTENCIA:` en stderr (con codigo 0): un diagrama no se incluyo en el Word.
   - "no se incluyo el diagrama '<titulo>': <error>": corregir el codigo Mermaid de ese diagrama en el YAML y repetir este paso, maximo 2 intentos.
-  - "falta Mermaid CLI": no reintentar.
+  - "falta Mermaid CLI" o "falta el navegador": no reintentar; no es un error del codigo Mermaid.
 
 ### 6. Cierre
 - Eliminar las carpetas temporales del paso 1.
-- Informar las rutas del `.docx` y del `.yaml`. Repetir las advertencias que queden; si falta Mermaid CLI, indicar que el documento no incluye diagramas y dar la instruccion de instalacion. Pedir al usuario que revise el `.docx`. Para corregirlo, se edita el YAML y se vuelve a ejecutar el paso 5 sin escanear de nuevo.
+- Informar las rutas del `.docx` y del `.yaml`. Repetir las advertencias que queden; si falta Mermaid CLI o el navegador, indicar que el documento no incluye diagramas y dar la instruccion de instalacion que imprimio el script. Pedir al usuario que revise el `.docx`. Para corregirlo, se edita el YAML y se vuelve a ejecutar el paso 5 sin escanear de nuevo.
 - Recordar que, al abrir el documento, se actualiza la tabla de contenido (clic derecho > Actualizar campos) si cambio la paginacion.
 
 ## Plantilla

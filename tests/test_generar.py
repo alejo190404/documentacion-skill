@@ -50,6 +50,27 @@ with tempfile.TemporaryDirectory() as tmp:
     t = texto(vacio)
     assert "{{" not in t and "DISEÑO DETALLADO\n\nNA\nNA\nComponente" in t, "sin diagrama de arquitectura sale NA"
 
+    falso = Path(tmp) / "mmdc"  # simula mmdc sin navegador
+    falso.write_text('#!/bin/sh\necho "Error: Could not find Chrome (ver. 131.0)" >&2\nexit 1\n')
+    falso.chmod(0o755)
+    g.shutil.which = lambda _: str(falso)
+    if sys.platform != "win32":
+        avisos = g.generar(copy.deepcopy(ejemplo), salida)
+        assert len(avisos) == 1 and "falta el navegador" in avisos[0], avisos
+
+    edge = Path(tmp) / "Edge" / "msedge.exe"  # simula Windows con Edge
+    edge.parent.mkdir()
+    edge.touch()
+    nombre, rutas, propia = g.os.name, g.NAVEGADORES_WINDOWS, g.os.environ.pop("PUPPETEER_EXECUTABLE_PATH", None)
+    g.os.name, g.NAVEGADORES_WINDOWS = "nt", [("%NO_EXISTE%", "x.exe"), (tmp, str(Path("Edge") / "msedge.exe"))]
+    assert g.entorno_mmdc()["PUPPETEER_EXECUTABLE_PATH"] == str(edge)
+    g.os.environ["PUPPETEER_EXECUTABLE_PATH"] = "propio"
+    assert g.entorno_mmdc()["PUPPETEER_EXECUTABLE_PATH"] == "propio", "respeta la variable del usuario"
+    g.os.name, g.NAVEGADORES_WINDOWS = nombre, rutas
+    del g.os.environ["PUPPETEER_EXECUTABLE_PATH"]
+    if propia:
+        g.os.environ["PUPPETEER_EXECUTABLE_PATH"] = propia
+
     if mmdc:
         g.shutil.which = lambda _: mmdc
         datos = copy.deepcopy(ejemplo)
