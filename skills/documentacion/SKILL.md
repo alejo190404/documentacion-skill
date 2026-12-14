@@ -11,7 +11,6 @@ description: Usar cuando el usuario pida generar el documento Word de la plantil
 - cambios:
   - La skill solo genera el documento Word de diseño detallado con `plantillas/plantilla.docx`.
   - Flujo: escaneo completo del repositorio -> YAML -> `scripts/generar.py` -> `.docx`.
-  - Se eliminan los flujos revision-doc e importar-word-a-markdown, `convert.py` y pypandoc.
   - 3.1.0: diagramas Mermaid (arquitectura y por componente) renderizados con Mermaid CLI.
 
 En este documento, `<skill>` es la carpeta que contiene este SKILL.md.
@@ -38,7 +37,7 @@ Por cada repositorio:
   ```
 - **Repositorio remoto (URL)**:
   ```
-  git clone --depth 1 --branch <rama> <url> <carpeta_temporal>
+  git clone --branch <rama> <url> <carpeta_temporal>
   ```
   Si falla por autenticacion, detener el flujo e indicar al usuario como configurar sus credenciales de git.
 - Las carpetas temporales se crean en el directorio temporal del sistema y se eliminan al final del flujo (`git worktree remove <carpeta>` para el worktree), aunque el flujo falle.
@@ -52,6 +51,7 @@ Por cada repositorio:
 En un solo mensaje, preguntar al usuario los datos que el codigo no da:
 - `codigoRequerimiento` y `tituloRequerimiento`.
 - `nombreCoordinador` y aprobadores adicionales (seccion, nombre, cargo), si los hay.
+- `linkArquitecturaAprobada`: preguntar qué diagrama de arquitectura aprobado existe y dónde está alojado.
 - `descripcionRequerimiento`: proponer un borrador basado en el escaneo y pedir que lo confirme o lo corrija.
 - Casos de prueba: proponer los obtenidos de los tests del repositorio y pedir el valor de "Aprobado".
 - Confirmar el `tipo` inferido de cada componente.
@@ -68,6 +68,13 @@ Guia por campo:
 - `nombreResponsable`: `git config user.name`.
 - `diagramaArquitectura` (obligatorio): `titulo` y `codigo` Mermaid (`flowchart`). Muestra los componentes, sus integraciones (bases de datos, colas, APIs externas, gateways) y el sentido de los flujos, solo con lo que se ve en el codigo o la configuracion. Si no hay informacion suficiente, omitirlo (sale "NA").
 - `componentes`: uno por repositorio. `repositorio`: nombre del repositorio; `nombre`: nombre del componente; `tipo`: API, Microservicio, Lambda, Batch, Libreria, Frontend, Base de datos, etc.
+- Tabla del componente (encabezado: `tituloRequerimiento` en mayusculas):
+  - `tipoCambio`: `Creacion`, `Modificacion` o `Existente`. `descripcion`: que hace el componente, que lo activa y con que se integra (2-4 lineas).
+  - `funcionesPrincipales`: lista de `nombre` (funcion o metodo, p. ej. `handler()`) y `descripcion` (una linea). Solo las del flujo principal.
+  - `caracteristicas`: lista de `nombre` y `descripcion` (integraciones, variables de entorno, concurrencia, seguridad).
+  - `limitaciones`: lista de `nombre` y `descripcion` (limites de tamaño, tiempos de espera, validaciones que rechazan entradas). `memoria`: texto sobre uso de memoria o almacenamiento temporal; sale como la ultima viñeta de Limitaciones.
+  - `parametrosEntrada` y `parametrosSalida`: evento, request o argumentos que recibe, y respuesta o payload que produce, con sus campos.
+  - `anexos`: texto; `No aplica` si no hay.
 - `componentes[].archivos`: solo los archivos relevantes (puntos de entrada, controladores, servicios, modelos, configuracion, scripts de BD, IaC). Dejar fuera tests, assets y archivos generados. `tipoCambio`: `Existente`. `descripcionCambio`: una linea sobre lo que hace el archivo. Si pasan de ~40 filas, agrupar por carpeta (`archivo: src/servicios/`).
 - `componentes[].diagramas` (opcionales): lista de `titulo` y `codigo`. `sequenceDiagram` para el flujo principal del componente; `erDiagram` si hay scripts de base de datos. No agregar diagramas que repitan el de arquitectura.
 - Mermaid: sintaxis valida, etiquetas cortas, sin estilos ni colores; entre comillas las etiquetas con parentesis, llaves o caracteres especiales (`a["consultar(cuenta)"]`).
@@ -77,7 +84,7 @@ Guia por campo:
 - `funcionalidades`: `programas` (artefactos que se entregan), `baseDatos` (tablas, columnas o indices que crean o modifican los scripts), `scripts` (cada script y que contiene), `parametrizaciones` (variables, propiedades y feature flags, con sus valores por ambiente si estan en el repo) y `arquitectura` (enlaces o documentos de arquitectura que haya en el repo).
 - `anexos`: el ticket del requerimiento y los documentos o enlaces relevantes. `codigo` y `descripcion`.
 - `verificacionesAdicionales`: analisis estatico, pruebas de integracion o de seguridad que esten configurados en el pipeline del repo.
-- `casosPrueba`: uno por test relevante. `id` (CP-01, CP-02...), `descripcion`, `resultado` (resultado esperado) y `aprobado`.
+- `casosPrueba`: uno por componente. Todos los test relevantes. `id` (CP-01, CP-02...), `componente` (el `nombre` del componente al que pertenece la prueba), `descripcion`, `resultado` (resultado esperado) y `aprobado`.
 
 ### 5. Generar el Word
 - Ruta de salida: la misma del YAML, con extension `.docx`. Si el YAML o el `.docx` ya existen, preguntar antes de sobrescribir.

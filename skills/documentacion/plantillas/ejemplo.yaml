@@ -1,6 +1,3 @@
-# Esquema de datos de plantilla.docx. Todo campo omitido, vacio o nulo sale como "NA".
-# Los textos con varias lineas (bloque "|") conservan los saltos de linea en el Word.
-
 codigoRequerimiento: REQ-1234
 tituloRequerimiento: Servicio de consulta de saldos
 fechaElaboracion: 11/12/2026          # DD/MM/AAAA
@@ -28,6 +25,25 @@ componentes:                          # uno por repositorio
   - repositorio: saldos-api
     nombre: saldos-api
     tipo: API
+    tipoCambio: Creacion              # Creacion | Modificacion | Existente
+    descripcion: >-                   # >- une las lineas; con | cada salto de linea sale en el Word
+      Expone GET /saldos/{cuenta}. Valida la cuenta, consulta el saldo en el core
+      y publica un evento en la cola saldos-eventos.
+    funcionesPrincipales:             # nombre en negrita: descripcion
+      - nombre: consultar_saldo()
+        descripcion: Consulta el saldo de la cuenta en el core bancario.
+      - nombre: publicar_evento()
+        descripcion: Publica la consulta en la cola saldos-eventos.
+    caracteristicas:
+      - nombre: Integracion con AWS
+        descripcion: "Publica en SQS. Variables de entorno: SALDOS_TIMEOUT_MS, COLA_EVENTOS."
+    limitaciones:
+      - nombre: Tiempo de espera
+        descripcion: Responde 504 si el core tarda mas de 3000 ms.
+    memoria: No guarda estado; cada consulta se procesa en memoria.   # sale como la ultima viñeta de Limitaciones
+    parametrosEntrada: Ruta GET /saldos/{cuenta} con el numero de cuenta.
+    parametrosSalida: 200 con {cuenta, saldo, moneda}; 404 si la cuenta no existe.
+    anexos: No aplica
     archivos:
       - archivo: src/app.py
         tipoCambio: Existente
@@ -74,6 +90,7 @@ verificacionesAdicionales: Analisis estatico con SonarQube sin hallazgos critico
 
 casosPrueba:
   - id: CP-01
+    componente: saldos-api             # nombre de un elemento de componentes
     descripcion: Consulta de saldo de una cuenta existente
     resultado: Retorna 200 con el saldo
     aprobado: "Si"                    # entre comillas: sin ellas YAML convierte No en false

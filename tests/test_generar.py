@@ -40,7 +40,10 @@ with tempfile.TemporaryDirectory() as tmp:
 
     assert "{{" not in t and "{%" not in t, "quedaron etiquetas sin resolver"
     assert "Saldos <A&B>" in t, "caracteres especiales"
-    assert "src/servicios/" in t and "Componente: saldos-api" in t, "bucle de componentes/archivos"
+    assert "src/servicios/" in t and "API: saldos-api" in t, "bucle de componentes/archivos"
+    assert "SALDOS <A&B>" in t and "Componente 1" in t and "consultar_saldo():" in t, "tabla del componente"
+    assert "Memoria: No guarda estado" in t and "Anexos: No aplica" in t, "tabla del componente"
+    assert "CP-01\nsaldos-api\nConsulta de saldo" in t, "columna componente en casos de prueba"
     assert "Laura Diaz" in t and "CP-01" in t and "Tabla LOG_CONSULTAS" in t
     assert "Diseño detallado\nNA\nCoordinador" in t, "coordinador ausente debe salir NA"
     assert t.count("NA") >= 7 + 4, "backups vacio y funcionalidades vacias deben salir NA"
@@ -48,7 +51,8 @@ with tempfile.TemporaryDirectory() as tmp:
     vacio = Path(tmp) / "vacio.docx"
     g.generar({}, vacio)
     t = texto(vacio)
-    assert "{{" not in t and "DISEÑO DETALLADO\n\nNA\nNA\nComponente" in t, "sin diagrama de arquitectura sale NA"
+    assert "{{" not in t and "DISEÑO DETALLADO\n\nNA\n" in t, "sin diagrama de arquitectura sale NA"
+    assert "Funciones principales:\nNA" in t and "Limitaciones:\nNA" in t and "Anexos: NA" in t, "tabla vacia sale NA"
 
     falso = Path(tmp) / "mmdc"  # simula mmdc sin navegador
     falso.write_text('#!/bin/sh\necho "Error: Could not find Chrome (ver. 131.0)" >&2\nexit 1\n')
